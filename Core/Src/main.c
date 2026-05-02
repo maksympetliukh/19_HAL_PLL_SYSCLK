@@ -39,9 +39,7 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-#define SYS_CLOCK_FREQ_50_MHZ 50
-#define SYS_CLOCK_FREQ_84_MHZ 84
-#define SYS_CLOCK_FREQ_120_MHZ 120
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -51,7 +49,7 @@ char msg[100];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
-void SystemClock_Config(uint8_t clock_freq);
+void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -82,7 +80,7 @@ int main(void)
   /* USER CODE END Init */
 
   /* Configure the system clock */
-  SystemClock_Config(SYS_CLOCK_FREQ_50_MHZ);
+  SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
 
@@ -104,12 +102,12 @@ int main(void)
 
   //Print APB1 clock frequency
   memset(msg, 0, sizeof(msg));
-  sprintf(msg, "HCLK: %ld Hz\r\n", HAL_RCC_GetPCLK1Freq());
+  sprintf(msg, "PCLK1: %ld Hz\r\n", HAL_RCC_GetPCLK1Freq());
   HAL_UART_Transmit(&huart1, (uint8_t *) msg, strlen(msg), HAL_MAX_DELAY);
 
   //Print APB2 clock frequency
   memset(msg, 0, sizeof(msg));
-  sprintf(msg, "HCLK: %ld Hz\r\n", HAL_RCC_GetPCLK2Freq());
+  sprintf(msg, "PCLK2: %ld Hz\r\n", HAL_RCC_GetPCLK2Freq());
   HAL_UART_Transmit(&huart1, (uint8_t *) msg, strlen(msg), HAL_MAX_DELAY);
   /* USER CODE END 2 */
 
@@ -128,86 +126,47 @@ int main(void)
   * @brief System Clock Configuration
   * @retval None
   */
-void SystemClock_Config(uint8_t clock_freq)
+void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef osc_init = {0};
   RCC_ClkInitTypeDef clk_init = {0};
 
-  uint32_t flash_latency = 0;
-
-  //Configure System Clock
-  osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  osc_init.HSIState = RCC_HSI_ON;
-  osc_init.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  //Configure System Clock as HSE
+  osc_init.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  osc_init.HSEState = RCC_HSE_ON;
   osc_init.PLL.PLLState = RCC_PLL_ON;
-  osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  osc_init.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  osc_init.PLL.PLLM = 8;
+  osc_init.PLL.PLLN = 336;
+  osc_init.PLL.PLLP = 2;
+  osc_init.PLL.PLLQ = 7;
 
-  //configure the PLL
-  switch (clock_freq) {
-    case SYS_CLOCK_FREQ_50_MHZ:
-      osc_init.PLL.PLLM = 16;
-      osc_init.PLL.PLLN = 100;
-      osc_init.PLL.PLLP = 2;
-      osc_init.PLL.PLLQ = 2;
+  //Enable the clock for the Power Controller
+  __HAL_RCC_PWR_CLK_ENABLE();
 
-      flash_latency = FLASH_LATENCY_1;
+  //Set the Voltage Scaling Config as 1
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
 
-      //Configure peripheral buses clocks
-      clk_init.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+  //Configure peripheral buses clocks
+  clk_init.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                                    |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-      clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
-      clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
-      clk_init.APB1CLKDivider = RCC_HCLK_DIV2;//divide by 2 because APB1 <=45 MHz
-      clk_init.APB2CLKDivider = RCC_HCLK_DIV2; //divide by 2 because APB2 <= 90 MHz
-      break;
-    case SYS_CLOCK_FREQ_84_MHZ:
-      osc_init.PLL.PLLM = 16;
-      osc_init.PLL.PLLN = 168;
-      osc_init.PLL.PLLP = 2;
-      osc_init.PLL.PLLQ = 2;
-
-      flash_latency = FLASH_LATENCY_2;
-
-      //Configure peripheral buses clocks
-      clk_init.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
-                                   |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-      clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
-      clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
-      clk_init.APB1CLKDivider = RCC_HCLK_DIV2;//divide by 2 because APB1 <=45 MHz
-      clk_init.APB2CLKDivider = RCC_HCLK_DIV2; //divide by 2 because APB2 <= 90 MHz
-      break;
-    case SYS_CLOCK_FREQ_120_MHZ:
-      osc_init.PLL.PLLM = 16;
-      osc_init.PLL.PLLN = 240;
-      osc_init.PLL.PLLP = 2;
-      osc_init.PLL.PLLQ = 2;
-
-      flash_latency = FLASH_LATENCY_3;
-
-      //Configure peripheral buses clocks
-      clk_init.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
-                                   |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
-      clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
-      clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
-      clk_init.APB1CLKDivider = RCC_HCLK_DIV4;//divide by 4 because APB1 <=45 MHz
-      clk_init.APB2CLKDivider = RCC_HCLK_DIV2; //divide by 2 because APB2 <= 90 MHz
-      break;
-    default: return;
-  }
+  clk_init.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  clk_init.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  clk_init.APB1CLKDivider = RCC_HCLK_DIV4;//divide by 4 because APB1 <=45 MHz
+  clk_init.APB2CLKDivider = RCC_HCLK_DIV2; //divide by 2 because APB2 <= 90 MHz
 
   if (HAL_RCC_OscConfig(&osc_init) != HAL_OK)
   {
     Error_Handler();
   }
 
-  if (HAL_RCC_ClockConfig(&clk_init, flash_latency) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&clk_init, 5) != HAL_OK)
   {
     Error_Handler();
   }
 
-  //Systick configuration
-  HAL_SYSTICK_Config(HAL_RCC_GetHCLKFreq()/1000);
-  HAL_SYSTICK_CLKSourceConfig(SYSTICK_CLKSOURCE_HCLK);
+__HAL_RCC_HSI_DISABLE();
+SystemCoreClockUpdate();
 }
 
 /* USER CODE BEGIN 4 */
